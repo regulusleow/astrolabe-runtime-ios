@@ -18,12 +18,25 @@ final class AppKitRuntimeInspectionProvider:
 {
     private let targetID: RuntimeOpaqueIdentifier
     private let registry = RuntimeNodeRegistry()
+    private let menuTracker = AppKitMenuTracker()
 
     init(targetID: RuntimeOpaqueIdentifier) {
         self.targetID = targetID
     }
 
-    func appInfo(runtime: RuntimeDescriptor) async throws -> RuntimeApplicationInfoPayload {
+    nonisolated func appInfo(runtime: RuntimeDescriptor) async throws -> RuntimeApplicationInfoPayload {
+        try await AppKitInspectionRunLoop.read { try self.readAppInfo(runtime: runtime) }
+    }
+
+    nonisolated func hierarchySnapshot() async throws -> RuntimeHierarchySnapshotPayload {
+        try await AppKitInspectionRunLoop.read { try self.readHierarchy() }
+    }
+
+    nonisolated func nodeDetail(for nodeID: RuntimeOpaqueIdentifier) async throws -> RuntimeNodeDetailPayload {
+        try await AppKitInspectionRunLoop.read { try self.readNodeDetail(for: nodeID) }
+    }
+
+    private func readAppInfo(runtime: RuntimeDescriptor) throws -> RuntimeApplicationInfoPayload {
         guard let bundleID = Bundle.main.bundleIdentifier, let screen = NSScreen.screens.first else {
             throw unavailableTarget()
         }
@@ -56,7 +69,7 @@ final class AppKitRuntimeInspectionProvider:
         )
     }
 
-    func hierarchySnapshot() async throws -> RuntimeHierarchySnapshotPayload {
+    private func readHierarchy() throws -> RuntimeHierarchySnapshotPayload {
         let screens = NSScreen.screens
         guard let primaryScreen = screens.first else { throw unavailableTarget() }
         let windows = AppKitWindowSurface.capture(on: screens)
@@ -86,6 +99,10 @@ final class AppKitRuntimeInspectionProvider:
                                 additionalDetailCategories: facts.isEmpty ? [] : ["macos.window"],
                                 extensions: extensions, children: content)
         }
+        let menu = try menuTracker.snapshot { window in
+            guard windows.contains(where: { $0.window === window }) else { return nil }
+            return registry.nodeID(for: window).rawValue
+        }
         return RuntimeHierarchySnapshotPayload(
             snapshotID: try RuntimeOpaqueIdentifier(rawValue: UUID().uuidString),
             capturedAtUnixTime: Date().timeIntervalSince1970,
@@ -93,11 +110,12 @@ final class AppKitRuntimeInspectionProvider:
             orientation: "desktop",
             display: displayInfo(primaryScreen),
             viewport: screenRect(viewport, primaryScreen: primaryScreen),
-            roots: roots
+            roots: roots,
+            extensions: menu
         )
     }
 
-    func nodeDetail(for nodeID: RuntimeOpaqueIdentifier) async throws -> RuntimeNodeDetailPayload {
+    private func readNodeDetail(for nodeID: RuntimeOpaqueIdentifier) throws -> RuntimeNodeDetailPayload {
         let screens = NSScreen.screens
         guard let screen = screens.first, let object = registry.object(for: nodeID) else {
             throw nodeNotFound()

@@ -38,13 +38,11 @@ package enum AppKitRuntimeInstaller {
             let runtime = try RuntimeServer(
                 configuration: configuration,
                 transport: LocalTCPRuntimeTransport(portSelection: .range(RuntimePortDefaults.macOSRange)),
-                inspectionServicesFactory: {
-                    RuntimeInspectionServices(
-                        appInfoProvider: provider,
-                        hierarchyProvider: provider,
-                        nodeDetailProvider: provider
-                    )
-                }
+                inspectionServices: RuntimeInspectionServices(
+                    appInfoProvider: provider,
+                    hierarchyProvider: provider,
+                    nodeDetailProvider: provider
+                )
             )
             server = runtime
             try await runtime.start()

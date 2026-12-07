@@ -17,32 +17,9 @@ enum AppKitControlDetail {
         case radioButton
     }
 
-    enum ToggleState: String {
-        case off
-        case on
-        case mixed
-
-        init?(_ value: NSControl.StateValue) {
-            switch value {
-            case .off: self = .off
-            case .on: self = .on
-            case .mixed: self = .mixed
-            default: return nil
-            }
-        }
-
-        var selected: Bool? {
-            switch self {
-            case .off: return false
-            case .on: return true
-            case .mixed: return nil
-            }
-        }
-    }
-
     case slider(NSSlider)
     case popUpButton(NSPopUpButton)
-    case toggle(ToggleKind, ToggleState?)
+    case toggle(ToggleKind, AppKitSelectionState?)
     case segmentedControl(NSSegmentedControl)
 
     static let category = "macos.control"
@@ -54,14 +31,14 @@ enum AppKitControlDetail {
         case let button as NSPopUpButton where !button.pullsDown:
             self = .popUpButton(button)
         case let control as NSSwitch:
-            self = .toggle(.switchControl, ToggleState(control.state))
+            self = .toggle(.switchControl, AppKitSelectionState(control.state))
         case let control as NSSegmentedControl:
             self = .segmentedControl(control)
         case let button as NSButton:
             // 原生复选框和单选按钮的角色由 NSButton 的 cell 提供。
             switch button.cell?.accessibilityRole() {
-            case .some(.checkBox): self = .toggle(.checkbox, ToggleState(button.state))
-            case .some(.radioButton): self = .toggle(.radioButton, ToggleState(button.state))
+            case .some(.checkBox): self = .toggle(.checkbox, AppKitSelectionState(button.state))
+            case .some(.radioButton): self = .toggle(.radioButton, AppKitSelectionState(button.state))
             default: return nil
             }
         default:

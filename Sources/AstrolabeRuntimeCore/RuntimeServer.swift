@@ -27,7 +27,7 @@ package actor RuntimeServer {
 
     private let transport: any RuntimeTransport
     private let configuration: RuntimeServerConfiguration
-    private let inspectionServicesFactory: RuntimeInspectionServicesFactory
+    private let inspectionServicesFactory: @Sendable () async -> RuntimeInspectionServices
     private let inspectionSessionCleanup: @MainActor @Sendable () async -> Void
     private let frameCodec: RuntimeFrameCodec
     private let requestTimeoutNanoseconds: UInt64
@@ -42,9 +42,34 @@ package actor RuntimeServer {
         inspectionServicesFactory: @escaping RuntimeInspectionServicesFactory,
         inspectionSessionCleanup: @escaping @MainActor @Sendable () async -> Void = {}
     ) throws {
+        try self.init(
+            configuration: configuration, transport: transport,
+            makeInspectionServices: { await inspectionServicesFactory() },
+            inspectionSessionCleanup: inspectionSessionCleanup
+        )
+    }
+
+    package init(
+        configuration: RuntimeServerConfiguration,
+        transport: any RuntimeTransport,
+        inspectionServices: RuntimeInspectionServices
+    ) throws {
+        try self.init(
+            configuration: configuration, transport: transport,
+            makeInspectionServices: { inspectionServices },
+            inspectionSessionCleanup: {}
+        )
+    }
+
+    private init(
+        configuration: RuntimeServerConfiguration,
+        transport: any RuntimeTransport,
+        makeInspectionServices: @escaping @Sendable () async -> RuntimeInspectionServices,
+        inspectionSessionCleanup: @escaping @MainActor @Sendable () async -> Void
+    ) throws {
         self.transport = transport
         self.configuration = configuration
-        self.inspectionServicesFactory = inspectionServicesFactory
+        self.inspectionServicesFactory = makeInspectionServices
         self.inspectionSessionCleanup = inspectionSessionCleanup
         guard configuration.supportedProtocolRange == .v2 else {
             throw RuntimeServerError.unsupportedProtocolRange
