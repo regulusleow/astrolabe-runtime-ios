@@ -133,11 +133,19 @@ final class AppKitRuntimeInspectionProvider:
     ) throws -> RuntimeNode {
         guard let window = view.window else { throw unavailableTarget() }
         let id = registry.nodeID(for: view)
-        let frame = window.convertToScreen(view.convert(view.bounds, to: nil))
+        let bounds = view.bounds
+        let frameInWindow = window.convertToScreen(view.convert(bounds, to: nil)).intersection(window.frame)
+        let intersectsViewport = displays.contains { $0.intersects(frameInWindow) }
+        let visibleBounds = view.visibleRect
+        var clipped = visibleBounds.isEmpty
+        if intersectsViewport, !clipped, visibleBounds != bounds {
+            let visibleFrame = window.convertToScreen(view.convert(visibleBounds, to: nil)).intersection(window.frame)
+            clipped = !displays.contains { $0.intersects(visibleFrame) }
+        }
         let visibility = try makeVisibility(
             hidden: view.isHidden, ancestorHidden: ancestorHidden, alpha: view.alphaValue,
-            inheritedAlpha: ancestorAlpha, intersects: frame.intersects(window.frame) && displays.contains { $0.intersects(frame) },
-            clipped: view.visibleRect.isEmpty && !view.bounds.isEmpty && !view.isHidden && !ancestorHidden
+            inheritedAlpha: ancestorAlpha, intersects: intersectsViewport,
+            clipped: clipped && !bounds.isEmpty && !view.isHidden && !ancestorHidden
         )
         let children = try view.subviews.enumerated().map { childIndex, child in
             try collect(child, parentID: id, index: childIndex, primaryScreen: primaryScreen, displays: displays,
