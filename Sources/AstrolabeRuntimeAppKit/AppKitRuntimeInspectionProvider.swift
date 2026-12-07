@@ -117,7 +117,8 @@ final class AppKitRuntimeInspectionProvider:
             ("frameInScreen", .rect(geometry.frameInScreen))
         ])]
         if let text, !text.isEmpty {
-            sections.append(try section("common.text", [("content", .string(text))]))
+            let styles = try AppKitTextStyleDetail.attributes(for: object, text: text)
+            sections.append(try section("common.text", [("content", .string(text))] + styles))
         }
         if let control = AppKitControlDetail(object) {
             sections.append(try section(AppKitControlDetail.category, control.attributes))
