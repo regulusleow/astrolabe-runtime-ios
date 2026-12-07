@@ -243,7 +243,7 @@ final class AppKitRuntimeInspectionProvider:
         let interactive = control.map { !($0 is NSTextField) || ($0 as? NSTextField)?.isEditable == true }
             ?? (textView?.isEditable == true || textView?.isSelectable == true)
         let focused = view?.window.map { window in
-            guard let responder = window.firstResponder else { return false }
+            guard NSApp.isActive, window.isKeyWindow, let responder = window.firstResponder else { return false }
             return responder === view || responder === (control as? NSTextField)?.currentEditor()
         }
         return RuntimeInteraction(interactive: interactive, enabled: control?.isEnabled, selected: nil,
