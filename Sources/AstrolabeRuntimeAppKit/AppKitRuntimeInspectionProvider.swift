@@ -119,6 +119,9 @@ final class AppKitRuntimeInspectionProvider:
         if let text, !text.isEmpty {
             sections.append(try section("common.text", [("content", .string(text))]))
         }
+        if let control = AppKitControlDetail(object) {
+            sections.append(try section(AppKitControlDetail.category, control.attributes))
+        }
         return RuntimeNodeDetailPayload(nodeID: nodeID, sections: sections)
     }
 
@@ -151,11 +154,13 @@ final class AppKitRuntimeInspectionProvider:
             try collect(child, parentID: id, index: childIndex, primaryScreen: primaryScreen, displays: displays,
                         ancestorAlpha: visibility.effectiveOpacity, ancestorHidden: view.isHidden || ancestorHidden)
         }
+        let control = AppKitControlDetail(view)
         return try makeNode(
-            object: view, id: id, parentID: parentID, index: index, role: role(of: view),
+            object: view, id: id, parentID: parentID, index: index, role: control?.role ?? role(of: view),
             geometry: viewGeometry(view, window: window, primaryScreen: primaryScreen),
             visibility: visibility, clips: view is NSClipView || view.clipsToBounds,
-            text: textPreview(view), interaction: interaction(for: view), children: children
+            text: textPreview(view), interaction: interaction(for: view),
+            additionalDetailCategory: control.map { _ in AppKitControlDetail.category }, children: children
         )
     }
 
@@ -170,11 +175,15 @@ final class AppKitRuntimeInspectionProvider:
         clips: Bool,
         text: String?,
         interaction: RuntimeInteraction,
+        additionalDetailCategory: String? = nil,
         children: [RuntimeNode]
     ) throws -> RuntimeNode {
         var categories = [try RuntimeNamespacedIdentifier(rawValue: "common.layout")]
         if let text, !text.isEmpty {
             categories.append(try RuntimeNamespacedIdentifier(rawValue: "common.text"))
+        }
+        if let additionalDetailCategory {
+            categories.append(try RuntimeNamespacedIdentifier(rawValue: additionalDetailCategory))
         }
         var ancestors = [String]()
         var parentClass: AnyClass? = class_getSuperclass(type(of: object))
