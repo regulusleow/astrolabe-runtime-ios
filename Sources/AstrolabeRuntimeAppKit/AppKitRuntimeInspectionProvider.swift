@@ -59,12 +59,13 @@ final class AppKitRuntimeInspectionProvider:
     func hierarchySnapshot() async throws -> RuntimeHierarchySnapshotPayload {
         let screens = NSScreen.screens
         guard let primaryScreen = screens.first else { throw unavailableTarget() }
-        let windows = NSApp.windows.filter { isInspectable($0, screens: screens) }
+        let windows = AppKitWindowSurface.capture(on: screens)
         guard !windows.isEmpty else { throw unavailableTarget() }
 
         registry.pruneReleasedObjects()
-        let viewport = windows.reduce(NSRect.null) { $0.union($1.frame) }
-        let roots = try windows.enumerated().map { index, window in
+        let viewport = windows.reduce(NSRect.null) { $0.union($1.window.frame) }
+        let roots = try windows.enumerated().map { index, surface in
+            let window = surface.window
             let id = registry.nodeID(for: window)
             let geometry = windowGeometry(window, primaryScreen: primaryScreen)
             let content: [RuntimeNode]
@@ -77,9 +78,13 @@ final class AppKitRuntimeInspectionProvider:
             }
             let visibility = try makeVisibility(hidden: false, ancestorHidden: false, alpha: window.alphaValue,
                                                 inheritedAlpha: 1, intersects: true, clipped: false)
+            let facts = windowFacts(surface)
+            let extensions = Dictionary(uniqueKeysWithValues: facts.map { ("macos.window.\($0.0)", RuntimeJSONValue.string($0.1)) })
             return try makeNode(object: window, id: id, parentID: nil, index: index, role: "window",
                                 geometry: geometry, visibility: visibility, clips: true,
-                                text: window.title, interaction: interaction(for: window), children: content)
+                                text: window.title, interaction: interaction(for: window),
+                                additionalDetailCategories: facts.isEmpty ? [] : ["macos.window"],
+                                extensions: extensions, children: content)
         }
         return RuntimeHierarchySnapshotPayload(
             snapshotID: try RuntimeOpaqueIdentifier(rawValue: UUID().uuidString),
@@ -97,16 +102,20 @@ final class AppKitRuntimeInspectionProvider:
         guard let screen = screens.first, let object = registry.object(for: nodeID) else {
             throw nodeNotFound()
         }
+        let windows = AppKitWindowSurface.capture(on: screens)
         let geometry: RuntimeNodeGeometry
         let text: String?
-        if let window = object as? NSWindow, isInspectable(window, screens: screens) {
+        let facts: [(String, String)]
+        if let window = object as? NSWindow, let surface = windows.first(where: { $0.window === window }) {
             geometry = windowGeometry(window, primaryScreen: screen)
             text = window.title
+            facts = windowFacts(surface)
         } else if let view = object as? NSView, let window = view.window,
-                  isInspectable(window, screens: screens), let root = window.contentView,
+                  windows.contains(where: { $0.window === window }), let root = window.contentView,
                   view === root || view.isDescendant(of: root) {
             geometry = viewGeometry(view, window: window, primaryScreen: screen)
             text = textPreview(view)
+            facts = []
         } else {
             throw nodeNotFound()
         }
@@ -125,6 +134,9 @@ final class AppKitRuntimeInspectionProvider:
         }
         for container in AppKitContainerDetail.matching(object) {
             sections.append(try section(container.category, container.attributes))
+        }
+        if !facts.isEmpty {
+            sections.append(try section("macos.window", facts.map { ($0.0, .string($0.1)) }))
         }
         return RuntimeNodeDetailPayload(nodeID: nodeID, sections: sections)
     }
@@ -184,6 +196,7 @@ final class AppKitRuntimeInspectionProvider:
         text: String?,
         interaction: RuntimeInteraction,
         additionalDetailCategories: [String] = [],
+        extensions: [String: RuntimeJSONValue] = [:],
         children: [RuntimeNode]
     ) throws -> RuntimeNode {
         var categories = [try RuntimeNamespacedIdentifier(rawValue: "common.layout")]
@@ -202,15 +215,20 @@ final class AppKitRuntimeInspectionProvider:
             runtimeType: RuntimeType(name: NSStringFromClass(type(of: object)), ancestors: ancestors),
             geometry: geometry, visibility: visibility, clipsContent: clips, backgroundColor: nil,
             text: text, accessibility: nil, interaction: interaction, availableDetailCategories: categories,
-            extensions: try RuntimeExtensionMap(), children: children
+            extensions: try RuntimeExtensionMap(values: extensions), children: children
         )
     }
 
-    private func isInspectable(_ window: NSWindow, screens: [NSScreen]) -> Bool {
-        window.level == .normal && window.canBecomeMain && window.parent == nil &&
-            window.isVisible && !window.isMiniaturized &&
-            window.alphaValue > 0 && window.contentView != nil &&
-            screens.contains { $0.frame.intersects(window.frame) }
+    private func windowFacts(_ surface: AppKitWindowSurface) -> [(String, String)] {
+        guard let owner = surface.owner else { return [] }
+        var facts = [
+            ("kind", surface.kind.rawValue),
+            ("ownerWindowId", registry.nodeID(for: owner).rawValue)
+        ]
+        if let anchor = surface.anchor {
+            facts.append(("anchorNodeId", registry.nodeID(for: anchor).rawValue))
+        }
+        return facts
     }
 
     private func textPreview(_ view: NSView) -> String? {
