@@ -159,7 +159,7 @@ final class AppKitRuntimeInspectionProvider:
             object: view, id: id, parentID: parentID, index: index, role: control?.role ?? role(of: view),
             geometry: viewGeometry(view, window: window, primaryScreen: primaryScreen),
             visibility: visibility, clips: view is NSClipView || view.clipsToBounds,
-            text: textPreview(view), interaction: interaction(for: view),
+            text: textPreview(view), interaction: interaction(for: view, selected: control?.selected),
             additionalDetailCategory: control.map { _ in AppKitControlDetail.category }, children: children
         )
     }
@@ -245,7 +245,7 @@ final class AppKitRuntimeInspectionProvider:
         }
     }
 
-    private func interaction(for object: AnyObject) -> RuntimeInteraction {
+    private func interaction(for object: AnyObject, selected: Bool? = nil) -> RuntimeInteraction {
         let view = object as? NSView
         let control = object as? NSControl
         let textView = view as? NSTextView
@@ -255,7 +255,7 @@ final class AppKitRuntimeInspectionProvider:
             guard NSApp.isActive, window.isKeyWindow, let responder = window.firstResponder else { return false }
             return responder === view || responder === (control as? NSTextField)?.currentEditor()
         }
-        return RuntimeInteraction(interactive: interactive, enabled: control?.isEnabled, selected: nil,
+        return RuntimeInteraction(interactive: interactive, enabled: control?.isEnabled, selected: selected,
                                   focused: focused)
     }
 
