@@ -46,7 +46,7 @@ enum AppKitTextStyleDetail {
                     fontName: font?.fontName,
                     fontFamilyName: font?.familyName,
                     fontSize: font.map { RuntimeMeasurement(value: $0.pointSize, unit: .scaledLogical) },
-                    color: resolvedColor(attrs[.foregroundColor] as? NSColor),
+                    color: AppKitRuntimeColorMapper.color(from: attrs[.foregroundColor] as? NSColor),
                     alignment: paragraph.map { alignmentName($0.alignment) },
                     lineBreakMode: paragraph.map { lineBreakModeName($0.lineBreakMode) }
                 )
@@ -93,14 +93,6 @@ enum AppKitTextStyleDetail {
             attributes.append(("runs", .textRuns(runs)))
         }
         return attributes
-    }
-
-    private static func resolvedColor(_ color: NSColor?) -> RuntimeColor? {
-        guard let color = color?.usingColorSpace(.sRGB) else { return nil }
-        let components = [color.redComponent, color.greenComponent, color.blueComponent, color.alphaComponent]
-        guard components.allSatisfy(\.isFinite) else { return nil }
-        let rgba = components.map { min(max(Double($0), 0), 1) }
-        return RuntimeColor(colorSpace: "srgb", red: rgba[0], green: rgba[1], blue: rgba[2], alpha: rgba[3])
     }
 
     private static func alignmentName(_ alignment: NSTextAlignment) -> String {

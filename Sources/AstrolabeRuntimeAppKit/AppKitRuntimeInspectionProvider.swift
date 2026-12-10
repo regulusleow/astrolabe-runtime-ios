@@ -128,17 +128,20 @@ final class AppKitRuntimeInspectionProvider:
         let text: String?
         let facts: [(String, String)]
         let layout: AppKitLayoutDetail?
+        let style: AppKitViewStyleDetail?
         if let window = object as? NSWindow, let surface = windows.first(where: { $0.window === window }) {
             geometry = windowGeometry(window, primaryScreen: screen)
             text = window.title
             facts = windowFacts(surface)
             layout = nil
+            style = nil
         } else if let view = object as? NSView, let window = view.window,
                   windows.contains(where: { $0.window === window }), let root = window.contentView,
                   view === root || view.isDescendant(of: root) {
             geometry = viewGeometry(view, window: window, primaryScreen: screen)
             text = textPreview(view)
             facts = []
+            style = AppKitViewStyleDetail(view)
             layout = try AppKitLayoutDetail(for: view, within: root) { candidate in
                 guard candidate === root || candidate.isDescendant(of: root) else { return nil }
                 return registry.existingNodeID(for: candidate)
@@ -158,6 +161,9 @@ final class AppKitRuntimeInspectionProvider:
         var sections = [try section("common.layout", layoutAttributes)]
         if let layout {
             sections.append(try section(AppKitLayoutDetail.category, [("constraints", .array(layout.constraints))]))
+        }
+        if let style {
+            sections.append(try section(AppKitViewStyleDetail.category, style.attributes))
         }
         if let text, !text.isEmpty {
             let styles = try AppKitTextStyleDetail.attributes(for: object, text: text)
@@ -205,14 +211,16 @@ final class AppKitRuntimeInspectionProvider:
                         ancestorAlpha: visibility.effectiveOpacity, ancestorHidden: view.isHidden || ancestorHidden)
         }
         let control = AppKitControlDetail(view)
-        var detailCategories = [AppKitLayoutDetail.category] + AppKitContainerDetail.matching(view).map(\.category)
+        let style = AppKitViewStyleDetail(view)
+        var detailCategories = [AppKitLayoutDetail.category, AppKitViewStyleDetail.category]
+        detailCategories += AppKitContainerDetail.matching(view).map(\.category)
         if control != nil {
             detailCategories.append(AppKitControlDetail.category)
         }
         return try makeNode(
             object: view, id: id, parentID: parentID, index: index, role: control?.role ?? role(of: view),
             geometry: viewGeometry(view, window: window, primaryScreen: primaryScreen),
-            visibility: visibility, clips: view is NSClipView || view.clipsToBounds,
+            visibility: visibility, clips: style.clipsContent, backgroundColor: style.backgroundColor,
             text: textPreview(view), interaction: interaction(for: view, selected: control?.selected),
             additionalDetailCategories: detailCategories, children: children
         )
@@ -227,6 +235,7 @@ final class AppKitRuntimeInspectionProvider:
         geometry: RuntimeNodeGeometry,
         visibility: RuntimeNodeVisibility,
         clips: Bool,
+        backgroundColor: RuntimeColor? = nil,
         text: String?,
         interaction: RuntimeInteraction,
         additionalDetailCategories: [String] = [],
@@ -247,7 +256,7 @@ final class AppKitRuntimeInspectionProvider:
         return RuntimeNode(
             nodeID: id, parentID: parentID, siblingIndex: index, role: role,
             runtimeType: RuntimeType(name: NSStringFromClass(type(of: object)), ancestors: ancestors),
-            geometry: geometry, visibility: visibility, clipsContent: clips, backgroundColor: nil,
+            geometry: geometry, visibility: visibility, clipsContent: clips, backgroundColor: backgroundColor,
             text: text, accessibility: nil, interaction: interaction, availableDetailCategories: categories,
             extensions: try RuntimeExtensionMap(values: extensions), children: children
         )
