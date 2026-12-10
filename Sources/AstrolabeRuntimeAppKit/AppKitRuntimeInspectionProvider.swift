@@ -92,7 +92,10 @@ final class AppKitRuntimeInspectionProvider:
             let visibility = try makeVisibility(hidden: false, ancestorHidden: false, alpha: window.alphaValue,
                                                 inheritedAlpha: 1, intersects: true, clipped: false)
             let facts = windowFacts(surface)
-            let extensions = Dictionary(uniqueKeysWithValues: facts.map { ("macos.window.\($0.0)", RuntimeJSONValue.string($0.1)) })
+            var extensions = Dictionary(uniqueKeysWithValues: facts.map { ("macos.window.\($0.0)", RuntimeJSONValue.string($0.1)) })
+            if window.windowNumber > 0 {
+                extensions["macos.window.number"] = .integer(Int64(window.windowNumber))
+            }
             return try makeNode(object: window, id: id, parentID: nil, index: index, role: "window",
                                 geometry: geometry, visibility: visibility, clips: true,
                                 text: window.title, interaction: interaction(for: window),
