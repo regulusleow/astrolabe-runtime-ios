@@ -27,9 +27,8 @@ package final class RuntimeNodeRegistry: Sendable {
     package init() {}
 
     package func nodeID(for object: AnyObject) -> RuntimeOpaqueIdentifier {
-        let objectID = ObjectIdentifier(object)
-        if let entry = entriesByObjectID[objectID], entry.object === object {
-            return entry.nodeID
+        if let nodeID = existingNodeID(for: object) {
+            return nodeID
         }
 
         let nodeID: RuntimeOpaqueIdentifier
@@ -40,9 +39,16 @@ package final class RuntimeNodeRegistry: Sendable {
         }
         nextRawID += 1
         let entry = Entry(object: object, nodeID: nodeID)
-        entriesByObjectID[objectID] = entry
+        entriesByObjectID[ObjectIdentifier(object)] = entry
         entriesByNodeID[nodeID] = entry
         return nodeID
+    }
+
+    package func existingNodeID(for object: AnyObject) -> RuntimeOpaqueIdentifier? {
+        guard let entry = entriesByObjectID[ObjectIdentifier(object)], entry.object === object else {
+            return nil
+        }
+        return entry.nodeID
     }
 
     package func object(for nodeID: RuntimeOpaqueIdentifier) -> AnyObject? {

@@ -127,25 +127,38 @@ final class AppKitRuntimeInspectionProvider:
         let geometry: RuntimeNodeGeometry
         let text: String?
         let facts: [(String, String)]
+        let layout: AppKitLayoutDetail?
         if let window = object as? NSWindow, let surface = windows.first(where: { $0.window === window }) {
             geometry = windowGeometry(window, primaryScreen: screen)
             text = window.title
             facts = windowFacts(surface)
+            layout = nil
         } else if let view = object as? NSView, let window = view.window,
                   windows.contains(where: { $0.window === window }), let root = window.contentView,
                   view === root || view.isDescendant(of: root) {
             geometry = viewGeometry(view, window: window, primaryScreen: screen)
             text = textPreview(view)
             facts = []
+            layout = try AppKitLayoutDetail(for: view, within: root) { candidate in
+                guard candidate === root || candidate.isDescendant(of: root) else { return nil }
+                return registry.existingNodeID(for: candidate)
+            }
         } else {
             throw nodeNotFound()
         }
 
-        var sections = [try section("common.layout", [
+        var layoutAttributes: [(String, RuntimeAttributeValue)] = [
             ("bounds", .rect(geometry.bounds)),
             ("frameInParent", geometry.frameInParent.map(RuntimeAttributeValue.rect) ?? .null),
             ("frameInScreen", .rect(geometry.frameInScreen))
-        ])]
+        ]
+        if let layout {
+            layoutAttributes.append(("relations", .layoutRelations(layout.relations)))
+        }
+        var sections = [try section("common.layout", layoutAttributes)]
+        if let layout {
+            sections.append(try section(AppKitLayoutDetail.category, [("constraints", .array(layout.constraints))]))
+        }
         if let text, !text.isEmpty {
             let styles = try AppKitTextStyleDetail.attributes(for: object, text: text)
             sections.append(try section("common.text", [("content", .string(text))] + styles))
@@ -192,7 +205,7 @@ final class AppKitRuntimeInspectionProvider:
                         ancestorAlpha: visibility.effectiveOpacity, ancestorHidden: view.isHidden || ancestorHidden)
         }
         let control = AppKitControlDetail(view)
-        var detailCategories = AppKitContainerDetail.matching(view).map(\.category)
+        var detailCategories = [AppKitLayoutDetail.category] + AppKitContainerDetail.matching(view).map(\.category)
         if control != nil {
             detailCategories.append(AppKitControlDetail.category)
         }
