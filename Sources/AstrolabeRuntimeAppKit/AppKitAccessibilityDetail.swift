@@ -1,0 +1,55 @@
+//
+//  AppKitAccessibilityDetail.swift
+//  astrolabe-runtime-ios
+//
+//  Created by 轩辕十四 on 2026/12/10.
+//
+
+#if os(macOS)
+import AppKit
+import AstrolabeProtocol
+
+@MainActor
+enum AppKitAccessibilityDetail {
+    static let category = "macos.accessibility"
+
+    static func snapshot(of view: NSView, permitsText: Bool) -> RuntimeAccessibility {
+        let element = view.isAccessibilityElement()
+        // 输入控件上的 AX 文本可能来自当前编辑值。
+        return RuntimeAccessibility(
+            element: element,
+            identifier: permitsText ? nonempty(view.accessibilityIdentifier()) : nil,
+            label: permitsText ? nonempty(view.accessibilityLabel()) : nil,
+            value: nil,
+            hint: nil,
+            traits: []
+        )
+    }
+
+    static func attributes(for view: NSView, permitsText: Bool) -> [(String, RuntimeAttributeValue)] {
+        let accessibility = snapshot(of: view, permitsText: permitsText)
+        let fields: [(String, String?)] = [
+            ("identifier", accessibility.identifier),
+            ("label", accessibility.label),
+            ("role", role(of: view))
+        ]
+        return [("isElement", .boolean(accessibility.element))]
+            + fields.compactMap { name, value in value.map { (name, .string($0)) } }
+    }
+
+    private static func role(of view: NSView) -> String? {
+        let role = view.accessibilityRole()
+        if let role, role != .unknown {
+            return nonempty(role.rawValue)
+        }
+        // 部分 AppKit 控件由 cell 提供原生角色。
+        let cellRole = (view as? NSControl)?.cell?.accessibilityRole()
+        return nonempty((cellRole ?? role)?.rawValue)
+    }
+
+    private static func nonempty(_ string: String?) -> String? {
+        guard let string, !string.isEmpty else { return nil }
+        return string
+    }
+}
+#endif

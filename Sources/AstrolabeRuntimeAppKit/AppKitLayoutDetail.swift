@@ -116,7 +116,8 @@ struct AppKitLayoutDetail {
         nodeID: (NSView) -> RuntimeOpaqueIdentifier?
     ) -> RuntimeJSONValue {
         if let view = item as? NSView {
-            let name = view.identifier?.rawValue ?? NSStringFromClass(type(of: view))
+            let publicIdentifier = AppKitTextPrivacy.permitsTextRead(from: view) ? view.identifier?.rawValue : nil
+            let name = publicIdentifier ?? NSStringFromClass(type(of: view))
             if let id = nodeID(view) {
                 return .object(["kind": .string("node"), "name": .string(name), "nodeID": .string(id.rawValue)])
             }

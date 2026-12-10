@@ -129,19 +129,23 @@ final class AppKitRuntimeInspectionProvider:
         let facts: [(String, String)]
         let layout: AppKitLayoutDetail?
         let style: AppKitViewStyleDetail?
+        let accessibilityAttributes: [(String, RuntimeAttributeValue)]?
         if let window = object as? NSWindow, let surface = windows.first(where: { $0.window === window }) {
             geometry = windowGeometry(window, primaryScreen: screen)
             text = window.title
             facts = windowFacts(surface)
             layout = nil
             style = nil
+            accessibilityAttributes = nil
         } else if let view = object as? NSView, let window = view.window,
                   windows.contains(where: { $0.window === window }), let root = window.contentView,
                   view === root || view.isDescendant(of: root) {
+            let permitsText = AppKitTextPrivacy.permitsTextRead(from: view)
             geometry = viewGeometry(view, window: window, primaryScreen: screen)
-            text = textPreview(view)
+            text = textPreview(view, permitsText: permitsText)
             facts = []
             style = AppKitViewStyleDetail(view)
+            accessibilityAttributes = AppKitAccessibilityDetail.attributes(for: view, permitsText: permitsText)
             layout = try AppKitLayoutDetail(for: view, within: root) { candidate in
                 guard candidate === root || candidate.isDescendant(of: root) else { return nil }
                 return registry.existingNodeID(for: candidate)
@@ -164,6 +168,9 @@ final class AppKitRuntimeInspectionProvider:
         }
         if let style {
             sections.append(try section(AppKitViewStyleDetail.category, style.attributes))
+        }
+        if let accessibilityAttributes {
+            sections.append(try section(AppKitAccessibilityDetail.category, accessibilityAttributes))
         }
         if let text, !text.isEmpty {
             let styles = try AppKitTextStyleDetail.attributes(for: object, text: text)
@@ -212,16 +219,22 @@ final class AppKitRuntimeInspectionProvider:
         }
         let control = AppKitControlDetail(view)
         let style = AppKitViewStyleDetail(view)
-        var detailCategories = [AppKitLayoutDetail.category, AppKitViewStyleDetail.category]
+        let permitsText = AppKitTextPrivacy.permitsTextRead(from: view)
+        var detailCategories = [
+            AppKitLayoutDetail.category, AppKitViewStyleDetail.category, AppKitAccessibilityDetail.category
+        ]
         detailCategories += AppKitContainerDetail.matching(view).map(\.category)
         if control != nil {
             detailCategories.append(AppKitControlDetail.category)
         }
         return try makeNode(
-            object: view, id: id, parentID: parentID, index: index, role: control?.role ?? role(of: view),
+            object: view, id: id, parentID: parentID, index: index,
+            role: control?.role ?? role(of: view, permitsText: permitsText),
             geometry: viewGeometry(view, window: window, primaryScreen: primaryScreen),
             visibility: visibility, clips: style.clipsContent, backgroundColor: style.backgroundColor,
-            text: textPreview(view), interaction: interaction(for: view, selected: control?.selected),
+            text: textPreview(view, permitsText: permitsText),
+            accessibility: AppKitAccessibilityDetail.snapshot(of: view, permitsText: permitsText),
+            interaction: interaction(for: view, selected: control?.selected),
             additionalDetailCategories: detailCategories, children: children
         )
     }
@@ -237,6 +250,7 @@ final class AppKitRuntimeInspectionProvider:
         clips: Bool,
         backgroundColor: RuntimeColor? = nil,
         text: String?,
+        accessibility: RuntimeAccessibility? = nil,
         interaction: RuntimeInteraction,
         additionalDetailCategories: [String] = [],
         extensions: [String: RuntimeJSONValue] = [:],
@@ -257,7 +271,7 @@ final class AppKitRuntimeInspectionProvider:
             nodeID: id, parentID: parentID, siblingIndex: index, role: role,
             runtimeType: RuntimeType(name: NSStringFromClass(type(of: object)), ancestors: ancestors),
             geometry: geometry, visibility: visibility, clipsContent: clips, backgroundColor: backgroundColor,
-            text: text, accessibility: nil, interaction: interaction, availableDetailCategories: categories,
+            text: text, accessibility: accessibility, interaction: interaction, availableDetailCategories: categories,
             extensions: try RuntimeExtensionMap(values: extensions), children: children
         )
     }
@@ -274,36 +288,21 @@ final class AppKitRuntimeInspectionProvider:
         return facts
     }
 
-    private func textPreview(_ view: NSView) -> String? {
+    private func textPreview(_ view: NSView, permitsText: Bool) -> String? {
+        guard permitsText else { return nil }
         if let field = view as? NSTextField {
-            return permitsTextPreview(field) ? field.stringValue : nil
+            return field.stringValue
         }
         if let textView = view as? NSTextView {
-            return permitsTextPreview(textView) ? textView.string : nil
+            return textView.string
         }
         return (view as? NSButton)?.title
     }
 
-    private func permitsTextPreview(_ view: NSView) -> Bool {
-        // AppKit 的共享编辑器和输入控件的内部子视图也可能持有编辑中的值。
-        var ancestor: NSView? = view
-        while let current = ancestor {
-            if let field = current as? NSTextField,
-               field.isEditable || field is NSSecureTextField || field.cell is NSSecureTextFieldCell {
-                return false
-            }
-            if let textView = current as? NSTextView, textView.isEditable || textView.isFieldEditor {
-                return false
-            }
-            ancestor = current.superview
-        }
-        return true
-    }
-
-    private func role(of view: NSView) -> String {
+    private func role(of view: NSView, permitsText: Bool) -> String {
         switch view {
         case is NSButton: return "button"
-        case is NSTextField, is NSTextView: return permitsTextPreview(view) ? "text" : "input"
+        case is NSTextField, is NSTextView: return permitsText ? "text" : "input"
         case is NSScrollView: return "scroll"
         case is NSTableView, is NSCollectionView: return "list"
         case is NSStackView: return "stack"
