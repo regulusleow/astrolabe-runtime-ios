@@ -18,7 +18,6 @@ final class AppKitMenuTracker {
     private var observations: [NSObjectProtocol] = []
 
     init() {
-        // shortcut: 当前依赖 AppKit 跟踪通知，覆盖其余菜单栏入口需要独立读取菜单的打开状态。
         let center = NotificationCenter.default
         observations = [
             center.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil) { [weak self] note in
@@ -43,20 +42,26 @@ final class AppKitMenuTracker {
     }
 
     func snapshot(windowId: (NSWindow) -> String?) throws -> RuntimeExtensionMap? {
-        guard let menu = activeMenu else { return nil }
+        guard let trackingRoot = activeMenu else { return nil }
+        let isMainMenu = trackingRoot === NSApp.mainMenu
+        // 跟踪通知只提供菜单栏根节点，同一轮跟踪中用户可以切换顶层菜单。
+        let highlightedItem = isMainMenu ? trackingRoot.highlightedItem : nil
+        guard let menu = isMainMenu ? highlightedItem?.submenu : trackingRoot else { return nil }
+
         var remaining = Self.maximumItemCount
         var truncated = false
-        let isMainMenu = menu === NSApp.mainMenu
         var value: [String: RuntimeJSONValue] = [
             "kind": .string(isMainMenu ? "mainMenu" : "popup"),
-            "title": .string(menu.title),
+            "title": .string(highlightedItem?.title ?? menu.title),
             "items": .array(items(in: menu, depth: 0, remaining: &remaining, truncated: &truncated)),
             "truncated": .boolean(truncated)
         ]
-        let parent = menu.accessibilityParent()
-        let owner = (parent as? NSWindow) ?? (parent as? NSView)?.window ?? (parent as? NSCell)?.controlView?.window
-        if let owner, let ownerId = windowId(owner) {
-            value["ownerWindowId"] = .string(ownerId)
+        if !isMainMenu {
+            let parent = menu.accessibilityParent()
+            let owner = (parent as? NSWindow) ?? (parent as? NSView)?.window ?? (parent as? NSCell)?.controlView?.window
+            if let owner, let ownerId = windowId(owner) {
+                value["ownerWindowId"] = .string(ownerId)
+            }
         }
         return try RuntimeExtensionMap(values: ["macos.menu.active": .object(value)])
     }
