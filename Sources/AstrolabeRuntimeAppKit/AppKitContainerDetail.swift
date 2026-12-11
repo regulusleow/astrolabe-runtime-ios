@@ -14,6 +14,7 @@ enum AppKitContainerDetail {
     case table(NSTableView)
     case outline(NSOutlineView)
     case collection(NSCollectionView)
+    case splitView(NSSplitView)
     case scroll(NSScrollView, document: NSView)
     case scrollViewport(NSScrollView, document: NSView)
 
@@ -25,6 +26,8 @@ enum AppKitContainerDetail {
             return [.table(table)]
         case let collection as NSCollectionView:
             return [.collection(collection)]
+        case let splitView as NSSplitView:
+            return [.splitView(splitView)]
         case let scroll as NSScrollView:
             guard let document = scroll.documentView else { return [] }
             return [.scroll(scroll, document: document), .scrollViewport(scroll, document: document)]
@@ -38,6 +41,7 @@ enum AppKitContainerDetail {
         case .table: return "macos.table"
         case .outline: return "macos.outline"
         case .collection: return "macos.collection"
+        case .splitView: return "macos.splitView"
         case .scroll: return "common.scroll"
         case .scrollViewport: return "macos.scroll"
         }
@@ -51,6 +55,8 @@ enum AppKitContainerDetail {
             return [("visibleRows", Self.outlineRows(outline))]
         case let .collection(collection):
             return Self.collectionAttributes(collection)
+        case let .splitView(splitView):
+            return Self.splitViewAttributes(splitView)
         case let .scroll(scroll, document):
             let viewport = scroll.documentVisibleRect
             let size = document.bounds.size
@@ -61,6 +67,29 @@ enum AppKitContainerDetail {
         case let .scrollViewport(scroll, document):
             return [("visibleRect", Self.visibleRect(scroll.documentVisibleRect, in: document))]
         }
+    }
+
+    private static func splitViewAttributes(_ splitView: NSSplitView) -> [(String, RuntimeAttributeValue)] {
+        let panes = splitView.arrangedSubviews
+        return [
+            ("dividerOrientation", .string(splitView.isVertical ? "vertical" : "horizontal")),
+            ("paneCount", .integer(Int64(panes.count))),
+            ("panes", .array(panes.enumerated().map { index, pane in
+                let frameSize = pane.frame.size
+                let size: RuntimeJSONValue = frameSize.width.isFinite && frameSize.height.isFinite
+                    ? .object([
+                        "width": .number(frameSize.width),
+                        "height": .number(frameSize.height),
+                        "unit": .string(RuntimeMeasurementUnit.logical.rawValue)
+                    ])
+                    : .null
+                return .object([
+                    "index": .integer(Int64(index)),
+                    "size": size,
+                    "collapsed": .boolean(splitView.isSubviewCollapsed(pane))
+                ])
+            }))
+        ]
     }
 
     private static func tableAttributes(_ table: NSTableView) -> [(String, RuntimeAttributeValue)] {
