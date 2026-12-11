@@ -15,6 +15,7 @@ enum AppKitContainerDetail {
     case outline(NSOutlineView)
     case collection(NSCollectionView)
     case splitView(NSSplitView)
+    case tabView(NSTabView)
     case scroll(NSScrollView, document: NSView)
     case scrollViewport(NSScrollView, document: NSView)
 
@@ -28,6 +29,8 @@ enum AppKitContainerDetail {
             return [.collection(collection)]
         case let splitView as NSSplitView:
             return [.splitView(splitView)]
+        case let tabView as NSTabView:
+            return [.tabView(tabView)]
         case let scroll as NSScrollView:
             guard let document = scroll.documentView else { return [] }
             return [.scroll(scroll, document: document), .scrollViewport(scroll, document: document)]
@@ -42,6 +45,7 @@ enum AppKitContainerDetail {
         case .outline: return "macos.outline"
         case .collection: return "macos.collection"
         case .splitView: return "macos.splitView"
+        case .tabView: return "macos.tabView"
         case .scroll: return "common.scroll"
         case .scrollViewport: return "macos.scroll"
         }
@@ -57,6 +61,8 @@ enum AppKitContainerDetail {
             return Self.collectionAttributes(collection)
         case let .splitView(splitView):
             return Self.splitViewAttributes(splitView)
+        case let .tabView(tabView):
+            return Self.tabViewAttributes(tabView)
         case let .scroll(scroll, document):
             let viewport = scroll.documentVisibleRect
             let size = document.bounds.size
@@ -87,6 +93,24 @@ enum AppKitContainerDetail {
                     "index": .integer(Int64(index)),
                     "size": size,
                     "collapsed": .boolean(splitView.isSubviewCollapsed(pane))
+                ])
+            }))
+        ]
+    }
+
+    private static func tabViewAttributes(_ tabView: NSTabView) -> [(String, RuntimeAttributeValue)] {
+        let tabs = tabView.tabViewItems
+        let selectedItem = tabView.selectedTabViewItem
+        let selectedIndex = tabs.firstIndex { $0 === selectedItem }
+        let permitsText = AppKitTextPrivacy.permitsTextRead(from: tabView)
+        return [
+            ("tabCount", .integer(Int64(tabs.count))),
+            ("selectedIndex", selectedIndex.map { .integer(Int64($0)) } ?? .null),
+            ("tabs", .array(tabs.enumerated().map { index, item in
+                .object([
+                    "index": .integer(Int64(index)),
+                    "label": permitsText ? .string(item.label) : .null,
+                    "selected": .boolean(index == selectedIndex)
                 ])
             }))
         ]
