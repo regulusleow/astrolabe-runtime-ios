@@ -96,10 +96,14 @@ final class AppKitRuntimeInspectionProvider:
             if window.windowNumber > 0 {
                 extensions["macos.window.number"] = .integer(Int64(window.windowNumber))
             }
+            var detailCategories = facts.isEmpty ? [] : ["macos.window"]
+            if window.toolbar != nil {
+                detailCategories.append(AppKitToolbarDetail.category)
+            }
             return try makeNode(object: window, id: id, parentID: nil, index: index, role: "window",
                                 geometry: geometry, visibility: visibility, clips: true,
                                 text: window.title, interaction: interaction(for: window),
-                                additionalDetailCategories: facts.isEmpty ? [] : ["macos.window"],
+                                additionalDetailCategories: detailCategories,
                                 extensions: extensions, children: content)
         }
         let menu = try menuTracker.snapshot { window in
@@ -184,6 +188,9 @@ final class AppKitRuntimeInspectionProvider:
         }
         if !facts.isEmpty {
             sections.append(try section("macos.window", facts.map { ($0.0, .string($0.1)) }))
+        }
+        if let window = object as? NSWindow, let toolbar = window.toolbar {
+            sections.append(try section(AppKitToolbarDetail.category, AppKitToolbarDetail.attributes(for: toolbar)))
         }
         return RuntimeNodeDetailPayload(nodeID: nodeID, sections: sections)
     }
