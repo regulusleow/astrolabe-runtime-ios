@@ -85,7 +85,7 @@ final class AppKitRuntimeInspectionProvider:
             if let view = window.contentView {
                 content = [try collect(view, parentID: id, index: 0, primaryScreen: primaryScreen,
                                        displays: screens.map(\.frame), ancestorAlpha: window.alphaValue,
-                                       ancestorHidden: false)]
+                                       ancestorHidden: false, ancestorClipInScreen: window.frame)]
             } else {
                 content = []
             }
@@ -202,17 +202,21 @@ final class AppKitRuntimeInspectionProvider:
         primaryScreen: NSScreen,
         displays: [NSRect],
         ancestorAlpha: CGFloat,
-        ancestorHidden: Bool
+        ancestorHidden: Bool,
+        ancestorClipInScreen: NSRect
     ) throws -> RuntimeNode {
         guard let window = view.window else { throw unavailableTarget() }
         let id = registry.nodeID(for: view)
         let bounds = view.bounds
-        let frameInWindow = window.convertToScreen(view.convert(bounds, to: nil)).intersection(window.frame)
+        let frameInScreen = window.convertToScreen(view.convert(bounds, to: nil))
+        let frameInWindow = frameInScreen.intersection(window.frame)
         let intersectsViewport = displays.contains { $0.intersects(frameInWindow) }
         let visibleBounds = view.visibleRect
-        var clipped = visibleBounds.isEmpty
-        if intersectsViewport, !clipped, visibleBounds != bounds {
-            let visibleFrame = window.convertToScreen(view.convert(visibleBounds, to: nil)).intersection(window.frame)
+        // visibleRect 可能超出自身 bounds，只判断本节点范围与祖先裁剪区域的交集。
+        let visibleFrame = window.convertToScreen(view.convert(visibleBounds, to: nil))
+            .intersection(frameInScreen).intersection(ancestorClipInScreen)
+        var clipped = visibleBounds.isEmpty || visibleFrame.isEmpty
+        if intersectsViewport, !clipped {
             clipped = !displays.contains { $0.intersects(visibleFrame) }
         }
         let visibility = try makeVisibility(
@@ -220,12 +224,14 @@ final class AppKitRuntimeInspectionProvider:
             inheritedAlpha: ancestorAlpha, intersects: intersectsViewport,
             clipped: clipped && !bounds.isEmpty && !view.isHidden && !ancestorHidden
         )
+        let style = AppKitViewStyleDetail(view)
+        let childClipInScreen = style.clipsContent ? ancestorClipInScreen.intersection(frameInScreen) : ancestorClipInScreen
         let children = try view.subviews.enumerated().map { childIndex, child in
             try collect(child, parentID: id, index: childIndex, primaryScreen: primaryScreen, displays: displays,
-                        ancestorAlpha: visibility.effectiveOpacity, ancestorHidden: view.isHidden || ancestorHidden)
+                        ancestorAlpha: visibility.effectiveOpacity, ancestorHidden: view.isHidden || ancestorHidden,
+                        ancestorClipInScreen: childClipInScreen)
         }
         let control = AppKitControlDetail(view)
-        let style = AppKitViewStyleDetail(view)
         let permitsText = AppKitTextPrivacy.permitsTextRead(from: view)
         var detailCategories = [
             AppKitLayoutDetail.category, AppKitViewStyleDetail.category, AppKitAccessibilityDetail.category
