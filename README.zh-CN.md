@@ -5,7 +5,7 @@
 Astrolabe Runtime for iOS 在 Debug 环境中向 Astrolabe Host 提供 UIKit、Core Animation 和 SwiftUI
 界面数据，供 Agent 检查 UI。只需链接并嵌入动态 Framework，Runtime 会在符合条件的 App 进程加载时自动启动。
 
-当前 Package 版本：`2.3.0`。
+当前 Package 版本：`2.4.0`。
 
 ## 环境要求
 
@@ -36,6 +36,12 @@ Runtime 不判断 `DEBUG`，也不识别业务工程的构建配置名称。只�
 都会启用 Runtime，因此应在业务工程的 Debug Target 中配置依赖和嵌入。
 
 通过 Host 检查 UI 时，保持 App 正在运行且处于前台。
+
+## 原生 macOS Debug App
+
+macOS 15 及以上的 AppKit Debug target 可链接并嵌入同一个动态 `AstrolabeRuntime` Product。加载后自动启动，只监听本机回环地址。使用 App Sandbox 时，为 Debug target 开启 Incoming Connections (Server)。普通 Release target 排除 Runtime Product。
+
+macOS Runtime 提供 App 发现、AppKit 层级与原生节点详情。App 失去键盘焦点时仍可读取可见的顶层应用窗口。屏幕坐标以主显示器左上角为原点，单位为 point，显示器元数据对应主显示器。可编辑文本及无障碍值不输出。
 
 ## 能力
 

@@ -7,17 +7,14 @@
 
 import AstrolabeProtocol
 
-@MainActor
 package protocol RuntimeAppInfoProviding: AnyObject, Sendable {
     func appInfo(runtime: RuntimeDescriptor) async throws -> RuntimeApplicationInfoPayload
 }
 
-@MainActor
 package protocol RuntimeHierarchyProviding: AnyObject, Sendable {
     func hierarchySnapshot() async throws -> RuntimeHierarchySnapshotPayload
 }
 
-@MainActor
 package protocol RuntimeNodeDetailProviding: AnyObject, Sendable {
     func nodeDetail(
         for nodeID: RuntimeOpaqueIdentifier
