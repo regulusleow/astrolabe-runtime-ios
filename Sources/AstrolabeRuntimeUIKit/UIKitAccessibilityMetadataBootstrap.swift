@@ -25,7 +25,7 @@ enum UIKitAccessibilityMetadataBootstrap {
         let logger = Logger(subsystem: "com.astrolabe.runtime", category: "AccessibilityMetadata")
         let suffix = "/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore"
         guard let image = class_getImageName(UIView.self), String(cString: image).hasSuffix(suffix) else {
-            logger.error("辅助功能元数据初始化失败：无法确认 UIKit 系统组件路径")
+            logger.error("Accessibility metadata initialization failed: UIKit component path could not be verified")
             return
         }
         // Simulator system bundles live beneath the root of the actually loaded UIKit image.
@@ -33,7 +33,7 @@ enum UIKitAccessibilityMetadataBootstrap {
         for name in ["UIKit", "SwiftUI"] {
             let path = root + "/System/Library/AccessibilityBundles/" + name + ".axbundle"
             guard let bundle = Bundle(path: path), bundle.load() else {
-                logger.error("辅助功能元数据初始化失败：无法加载系统组件 \(name, privacy: .public)")
+                logger.error("Accessibility metadata initialization failed: could not load system component \(name, privacy: .public)")
                 return
             }
         }
@@ -45,7 +45,7 @@ enum UIKitAccessibilityMetadataBootstrap {
               method_getNumberOfArguments(method) == 2,
               let encoding = method_getTypeEncoding(method),
               String(cString: encoding) == "v16@0:8" else {
-            logger.error("辅助功能元数据初始化失败：系统入口或调用签名不匹配")
+            logger.error("Accessibility metadata initialization failed: system entry point or call signature mismatch")
             return
         }
         // The checked selector returns void; no object is taken from perform's unretained result.

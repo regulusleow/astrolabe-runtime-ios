@@ -5,7 +5,7 @@
 Astrolabe Runtime for iOS 在 Debug 环境中向 Astrolabe Host 提供 UIKit、Core Animation 和 SwiftUI
 界面数据，供 Agent 检查 UI。只需链接并嵌入动态 Framework，Runtime 会在符合条件的 App 进程加载时自动启动。
 
-当前 Package 版本：`2.4.0`。
+当前 Package 版本：`2.5.0`。
 
 ## 环境要求
 
@@ -35,7 +35,8 @@ https://github.com/regulusleow/astrolabe-runtime-ios
 Runtime 不判断 `DEBUG`，也不识别业务工程的构建配置名称。只要链接并嵌入该 Product，任何构建配置
 都会启用 Runtime，因此应在业务工程的 Debug Target 中配置依赖和嵌入。
 
-通过 Host 检查 UI 时，保持 App 正在运行且处于前台。
+通过 Host 检查 UI 时，保持 App 正在运行且处于前台。iOS App 回到前台后，同一 Runtime 实例会重新开启监听。
+操作前请重新发现 App 并获取新快照。
 
 ## 原生 macOS Debug App
 
@@ -53,8 +54,8 @@ macOS Runtime 提供 App 发现、AppKit 层级与原生节点详情。App 失�
 - 对受支持的文本、字体、颜色、Alpha、边框、圆角、阴影和已标识的 Auto Layout 约束值应用白名单内
   的内存临时表现补丁。
 
-补丁不会修改源代码、App 二进制文件、业务模型或持久化存储。补丁在 Host 重新连接后仍然有效，并在
-Runtime 停止或 App 进程退出时失效。
+补丁不会修改源代码、App 二进制文件、业务模型或持久化存储。Host 重新连接时补丁仍然有效。Runtime 停止、
+iOS App 回到前台并重启监听，或 App 进程退出时会清除补丁。
 
 ### SwiftUI
 

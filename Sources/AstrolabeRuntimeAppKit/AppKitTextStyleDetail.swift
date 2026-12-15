@@ -12,17 +12,17 @@ import AstrolabeProtocol
 @MainActor
 enum AppKitTextStyleDetail {
     private struct Style: Equatable {
-        /// AppKit 给出的字体名称。
+        /// Font name reported by AppKit.
         let fontName: String?
-        /// AppKit 给出的字体家族。
+        /// Font family reported by AppKit.
         let fontFamilyName: String?
-        /// 原生字体的点数。
+        /// Native font size in points.
         let fontSize: RuntimeMeasurement?
-        /// 在控件当前外观下解析后的文字颜色。
+        /// Text color resolved for the control's current appearance.
         let color: RuntimeColor?
-        /// 段落的对齐方式。
+        /// Paragraph alignment.
         let alignment: String?
-        /// 段落的换行或截断方式。
+        /// Paragraph wrapping or truncation mode.
         let lineBreakMode: String?
     }
 

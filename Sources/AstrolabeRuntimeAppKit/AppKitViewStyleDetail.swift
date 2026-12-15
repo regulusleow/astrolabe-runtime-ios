@@ -14,9 +14,9 @@ import QuartzCore
 struct AppKitViewStyleDetail {
     static let category = "macos.view"
 
-    /// 视图当前已有的图层。
+    /// Existing layer associated with the view.
     private let layer: CALayer?
-    /// 视图或图层是否按自身边界裁剪内容。
+    /// Whether the view or layer clips content to its bounds.
     let clipsContent: Bool
 
     init(_ view: NSView) {

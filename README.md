@@ -7,7 +7,7 @@ data to the Astrolabe Host so agents can inspect UI in Debug builds. Link and
 embed the dynamic framework to integrate; the Runtime starts automatically when
 an eligible application process loads it.
 
-Current package release: `2.4.0`.
+Current package release: `2.5.0`.
 
 ## Requirements
 
@@ -41,6 +41,8 @@ Linking and embedding the product enables it in any build configuration, so
 configure the dependency and embedding in your Debug target.
 
 Keep the app running in the foreground while inspecting it through the Host.
+After the iOS app returns to the foreground, the same Runtime instance restarts
+its listener. Discover the app again and take a fresh snapshot before interacting.
 
 ## Native macOS Debug apps
 
@@ -59,8 +61,9 @@ The macOS runtime exposes app discovery, the AppKit view hierarchy, and native n
   alpha, border, corner, shadow, and identified Auto Layout constraint values.
 
 Patches never modify source code, the App binary, application models, or
-persistent storage. They remain active across Host reconnections and are
-discarded when the Runtime stops or the App process exits.
+persistent storage. They remain active across Host reconnections. Stopping the
+Runtime, restarting its listener after an iOS background transition, or exiting
+the app clears them.
 
 ### SwiftUI
 

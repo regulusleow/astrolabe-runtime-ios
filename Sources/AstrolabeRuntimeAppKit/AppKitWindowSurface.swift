@@ -16,13 +16,13 @@ struct AppKitWindowSurface {
         case popover
     }
 
-    /// 作为独立节点树采集的窗口。
+    /// Window captured as a standalone node tree.
     let window: NSWindow
-    /// 由原生窗口属性识别的类型。
+    /// Surface type determined from native window properties.
     let kind: Kind
-    /// AppKit 提供的直接所有者。
+    /// Immediate owner reported by AppKit.
     let owner: NSWindow?
-    /// 位于所有者内容树中的原生锚点。
+    /// Native anchor in the owner's content tree.
     let anchor: NSView?
 
     static func capture(on screens: [NSScreen]) -> [Self] {

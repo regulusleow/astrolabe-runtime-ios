@@ -41,7 +41,7 @@ package final class RuntimeSemanticSnapshotStore {
         let encoder = JSONEncoder()
         let byteCount = try encoder.encode(capture).count + encoder.encode(details).count
         guard byteCount <= 4 * 1024 * 1024 else {
-            throw RuntimeError(code: try RuntimeErrorCode(rawValue: "inspection.captureTooLarge"), message: "语义捕获超过值预算。", recoverySuggestion: nil)
+            throw RuntimeError(code: try RuntimeErrorCode(rawValue: "inspection.captureTooLarge"), message: "The semantic capture exceeded its value budget.", recoverySuggestion: nil)
         }
         let entry = Entry(capture: capture,
                           byteCount: byteCount, details: Dictionary(uniqueKeysWithValues: details.map { ($0.nodeID, $0) }))
@@ -58,7 +58,7 @@ package final class RuntimeSemanticSnapshotStore {
     package func detail(nodeID: RuntimeOpaqueIdentifier, snapshotID: RuntimeOpaqueIdentifier) throws -> RuntimeNodeDetailPayload {
         removeExpired()
         guard let entry = entries.first(where: { $0.capture.snapshotID == snapshotID }) else {
-            throw RuntimeError(code: try RuntimeErrorCode(rawValue: "inspection.snapshotUnavailable"), message: "语义快照已失效。", recoverySuggestion: nil)
+            throw RuntimeError(code: try RuntimeErrorCode(rawValue: "inspection.snapshotUnavailable"), message: "The semantic snapshot has expired or is unavailable.", recoverySuggestion: nil)
         }
         guard let detail = entry.details[nodeID] else { throw invalidParameters() }
         return detail
@@ -70,6 +70,6 @@ package final class RuntimeSemanticSnapshotStore {
     }
 
     private func invalidParameters() -> RuntimeError {
-        RuntimeError(code: .invalidParameters, message: "语义节点与捕获身份不匹配。", recoverySuggestion: nil)
+        RuntimeError(code: .invalidParameters, message: "The semantic node does not match the capture identifier.", recoverySuggestion: nil)
     }
 }

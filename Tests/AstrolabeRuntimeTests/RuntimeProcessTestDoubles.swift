@@ -18,20 +18,24 @@ final class TestApplicationLifecycleSource:
     private(set) var invalidateCount = 0
     private var launchHandler: (@MainActor @Sendable () -> Void)?
     private var activeHandler: (@MainActor @Sendable () -> Void)?
+    private var backgroundHandler: (@MainActor @Sendable () -> Void)?
 
     func installHandlers(
         didFinishLaunching: @escaping @MainActor @Sendable () -> Void,
-        didBecomeActive: @escaping @MainActor @Sendable () -> Void
+        didBecomeActive: @escaping @MainActor @Sendable () -> Void,
+        didEnterBackground: @escaping @MainActor @Sendable () -> Void
     ) {
         installCount += 1
         launchHandler = didFinishLaunching
         activeHandler = didBecomeActive
+        backgroundHandler = didEnterBackground
     }
 
     func invalidate() {
         invalidateCount += 1
         launchHandler = nil
         activeHandler = nil
+        backgroundHandler = nil
     }
 
     func sendDidFinishLaunching() {
@@ -39,7 +43,13 @@ final class TestApplicationLifecycleSource:
     }
 
     func sendDidBecomeActive() {
+        isApplicationActive = true
         activeHandler?()
+    }
+
+    func sendDidEnterBackground() {
+        isApplicationActive = false
+        backgroundHandler?()
     }
 }
 

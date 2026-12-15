@@ -58,6 +58,39 @@ final class RuntimeProcessCoordinatorTests: XCTestCase {
         XCTAssertEqual(harness.coordinator.state, .running)
     }
 
+    func testReturningFromBackgroundRestartsListenerOnce() async {
+        let harness = makeHarness(applicationIsActive: true)
+        harness.coordinator.install()
+        await harness.coordinator.waitForStartupForTesting()
+
+        harness.source.sendDidEnterBackground()
+        XCTAssertEqual(harness.lifecycle.stopCount, 0)
+        harness.source.sendDidBecomeActive()
+        harness.source.sendDidBecomeActive()
+        await harness.coordinator.waitForStartupForTesting()
+
+        XCTAssertEqual(harness.lifecycle.stopCount, 1)
+        XCTAssertEqual(harness.lifecycle.startCount, 2)
+        XCTAssertEqual(harness.coordinator.state, .running)
+    }
+
+    func testReturningWhileStartupIsPendingRefreshesListenerAfterStartup() async {
+        let harness = makeHarness()
+        harness.lifecycle.shouldSuspendStartup = true
+        harness.coordinator.install()
+        harness.source.sendDidFinishLaunching()
+        await harness.lifecycle.waitUntilStartupSuspends()
+
+        harness.source.sendDidEnterBackground()
+        harness.source.sendDidBecomeActive()
+        harness.lifecycle.resumeStartup()
+        await harness.coordinator.waitForStartupForTesting()
+
+        XCTAssertEqual(harness.lifecycle.stopCount, 1)
+        XCTAssertEqual(harness.lifecycle.startCount, 2)
+        XCTAssertEqual(harness.coordinator.state, .running)
+    }
+
     func testFailedInitialStartRetriesOnNextActivation() async {
         let harness = makeHarness(startupErrors: [TestRuntimeFailure.startup])
         harness.coordinator.install()

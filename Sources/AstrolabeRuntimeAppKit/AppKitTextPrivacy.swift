@@ -11,7 +11,7 @@ import AppKit
 @MainActor
 enum AppKitTextPrivacy {
     static func permitsTextRead(from view: NSView) -> Bool {
-        // 共享编辑器和输入控件的内部子视图也可能持有编辑中的值。
+        // Shared editors and internal input subviews may also hold a value being edited.
         var ancestor: NSView? = view
         while let current = ancestor {
             if let field = current as? NSTextField,

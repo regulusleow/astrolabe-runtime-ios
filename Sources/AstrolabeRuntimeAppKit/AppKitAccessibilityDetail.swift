@@ -15,7 +15,7 @@ enum AppKitAccessibilityDetail {
 
     static func snapshot(of view: NSView, permitsText: Bool) -> RuntimeAccessibility {
         let element = view.isAccessibilityElement()
-        // 输入控件上的 AX 文本可能来自当前编辑值。
+        // Accessibility text on an input control may expose the value being edited.
         return RuntimeAccessibility(
             element: element,
             identifier: permitsText ? nonempty(view.accessibilityIdentifier()) : nil,
@@ -42,7 +42,7 @@ enum AppKitAccessibilityDetail {
         if let role, role != .unknown {
             return nonempty(role.rawValue)
         }
-        // 部分 AppKit 控件由 cell 提供原生角色。
+        // Some AppKit controls report their native role through their cell.
         let cellRole = (view as? NSControl)?.cell?.accessibilityRole()
         return nonempty((cellRole ?? role)?.rawValue)
     }

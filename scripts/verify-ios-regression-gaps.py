@@ -34,11 +34,11 @@ def main():
             assert not any(item["code"].endswith("ambiguousTextScope") for item in issues), key
 
     controls = json.loads((args.capture_directory / "uikit-evidence.json").read_text())
-    assert [item["revision"] for item in controls] == [0, 1], "缺少开关的两个状态"
+    assert [item["revision"] for item in controls] == [0, 1], "Expected both switch states"
     for item in controls:
         values = attributes(item["details"]["toggle"])
-        assert values["ios.control.isOn"] is (item["revision"] == 1), "开关状态不匹配"
-    print("通过：列表字体与颜色、UISwitch 开关状态")
+        assert values["ios.control.isOn"] is (item["revision"] == 1), "Switch state does not match the expected value"
+    print("Passed: list font and color, and UISwitch state")
 
 
 if __name__ == "__main__":

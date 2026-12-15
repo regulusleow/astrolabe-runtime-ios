@@ -56,13 +56,13 @@ package struct RuntimeInspectionServices: Sendable {
             return try await semanticProvider.detail(nodeID: parameters.nodeID, snapshotID: snapshotID)
         }
         guard !parameters.nodeID.rawValue.hasPrefix("semantic-") else {
-            throw RuntimeError(code: .invalidParameters, message: "语义详情需要快照身份。", recoverySuggestion: nil)
+            throw RuntimeError(code: .invalidParameters, message: "Semantic node details require a snapshot identifier.", recoverySuggestion: nil)
         }
         return try await nodeDetailProvider.nodeDetail(for: parameters.nodeID)
     }
 
     private func semanticUnavailable() -> RuntimeError {
-        RuntimeError(code: .capabilityUnavailable, message: "当前运行时不支持语义检查。", recoverySuggestion: nil)
+        RuntimeError(code: .capabilityUnavailable, message: "This Runtime does not support semantic inspection.", recoverySuggestion: nil)
     }
 }
 

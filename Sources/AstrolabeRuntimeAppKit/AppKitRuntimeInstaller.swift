@@ -50,9 +50,9 @@ package enum AppKitRuntimeInstaller {
             server = nil
             if case RuntimeTransportError.noAvailablePort = error {
                 let ports = RuntimePortDefaults.macOSRange
-                logger.error("AppKit Runtime 启动失败：本机端口 \(ports.lowerBound) 至 \(ports.upperBound) 均不可用")
+                logger.error("Failed to start the AppKit Runtime: no local port is available in \(ports.lowerBound)...\(ports.upperBound)")
             } else {
-                logger.error("AppKit Runtime 启动失败：\(error.localizedDescription, privacy: .public)")
+                logger.error("Failed to start the AppKit Runtime: \(error.localizedDescription, privacy: .public)")
             }
         }
     }

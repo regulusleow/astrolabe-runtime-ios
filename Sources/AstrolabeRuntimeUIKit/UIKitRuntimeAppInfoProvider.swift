@@ -46,7 +46,7 @@ package final class UIKitRuntimeAppInfoProvider: RuntimeAppInfoProviding {
             if UIApplication.shared.applicationState != .active {
                 throw RuntimeError(
                     code: try RuntimeErrorCode(rawValue: "inspection.applicationInactive"),
-                    message: "应用当前未激活，无法读取检查上下文。",
+                    message: "The app must be active to read the inspection context.",
                     recoverySuggestion: nil
                 )
             }

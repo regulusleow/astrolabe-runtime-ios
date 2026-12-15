@@ -15,7 +15,8 @@ package protocol RuntimeApplicationLifecycleSource: AnyObject {
 
     func installHandlers(
         didFinishLaunching: @escaping @MainActor @Sendable () -> Void,
-        didBecomeActive: @escaping @MainActor @Sendable () -> Void
+        didBecomeActive: @escaping @MainActor @Sendable () -> Void,
+        didEnterBackground: @escaping @MainActor @Sendable () -> Void
     )
 
     func invalidate()
@@ -32,6 +33,7 @@ package final class UIKitRuntimeApplicationLifecycleSource:
     private let notificationCenter: NotificationCenter
     private let didFinishLaunchingName: Notification.Name
     private let didBecomeActiveName: Notification.Name
+    private let didEnterBackgroundName: Notification.Name
     private let applicationIsActive: @MainActor () -> Bool
     private var observerTokens = [NSObjectProtocol]()
 
@@ -41,6 +43,8 @@ package final class UIKitRuntimeApplicationLifecycleSource:
             UIApplication.didFinishLaunchingNotification,
         didBecomeActiveName: Notification.Name =
             UIApplication.didBecomeActiveNotification,
+        didEnterBackgroundName: Notification.Name =
+            UIApplication.didEnterBackgroundNotification,
         applicationIsActive: @escaping @MainActor () -> Bool = {
             UIApplication.shared.applicationState == .active
         }
@@ -48,6 +52,7 @@ package final class UIKitRuntimeApplicationLifecycleSource:
         self.notificationCenter = notificationCenter
         self.didFinishLaunchingName = didFinishLaunchingName
         self.didBecomeActiveName = didBecomeActiveName
+        self.didEnterBackgroundName = didEnterBackgroundName
         self.applicationIsActive = applicationIsActive
     }
 
@@ -59,14 +64,16 @@ package final class UIKitRuntimeApplicationLifecycleSource:
 
     package func installHandlers(
         didFinishLaunching: @escaping @MainActor @Sendable () -> Void,
-        didBecomeActive: @escaping @MainActor @Sendable () -> Void
+        didBecomeActive: @escaping @MainActor @Sendable () -> Void,
+        didEnterBackground: @escaping @MainActor @Sendable () -> Void
     ) {
         guard observerTokens.isEmpty else {
             return
         }
         observerTokens = [
             observe(didFinishLaunchingName, handler: didFinishLaunching),
-            observe(didBecomeActiveName, handler: didBecomeActive)
+            observe(didBecomeActiveName, handler: didBecomeActive),
+            observe(didEnterBackgroundName, handler: didEnterBackground)
         ]
     }
 

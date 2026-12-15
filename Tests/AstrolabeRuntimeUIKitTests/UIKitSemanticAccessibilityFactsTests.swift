@@ -6,7 +6,7 @@ import XCTest
 final class UIKitSemanticAccessibilityFactsTests: XCTestCase {
     func testLongTypeNamesRemainInsideTheSemanticWireContract() throws {
         for name in ["SwiftUI.AccessibilityNode", String(repeating: "T", count: 512),
-                     String(repeating: "类型", count: 300), String(repeating: "x\u{301}", count: 260)] {
+                     String(repeating: "\u{7C7B}\u{578B}", count: 300), String(repeating: "x\u{301}", count: 260)] {
             let bounded = UIKitSemanticAccessibilityFacts.runtimeTypeName(name)
             XCTAssertEqual(bounded.unicodeScalars.count, min(512, name.unicodeScalars.count))
             let node = try RuntimeSemanticNode(nodeID: .init(rawValue: "semantic-1"), parentID: nil,
@@ -45,7 +45,7 @@ final class UIKitSemanticAccessibilityFactsTests: XCTestCase {
     }
 
     func testFrozenDetailRetainsPublicAXValueAndTraits() throws {
-        let info = RuntimeAccessibility(element: true, identifier: "sample.input", label: "输入", value: "值 A", hint: "提示", traits: ["selected", "notEnabled"])
+        let info = RuntimeAccessibility(element: true, identifier: "sample.input", label: "\u{8F93}\u{5165}", value: "\u{503C} A", hint: "\u{63D0}\u{793A}", traits: ["selected", "notEnabled"])
         let section = try XCTUnwrap(UIKitSemanticAccessibilityFacts.section(for: info))
         XCTAssertEqual(section.category.rawValue, "ios.accessibility")
         XCTAssertEqual(section.attributes.map(\.identifier.rawValue), [
@@ -53,13 +53,13 @@ final class UIKitSemanticAccessibilityFactsTests: XCTestCase {
             "ios.accessibility.value", "ios.accessibility.hint", "ios.accessibility.traits"
         ])
         XCTAssertEqual(section.attributes.map(\.value), [
-            .boolean(true), .string("sample.input"), .string("输入"), .string("值 A"),
-            .string("提示"), .stringList(["selected", "notEnabled"])
+            .boolean(true), .string("sample.input"), .string("\u{8F93}\u{5165}"), .string("\u{503C} A"),
+            .string("\u{63D0}\u{793A}"), .stringList(["selected", "notEnabled"])
         ])
     }
 
     func testRedactedValueIsNotRecoveredFromOtherFields() throws {
-        let info = RuntimeAccessibility(element: true, identifier: nil, label: "安全输入", value: nil, hint: nil, traits: [])
+        let info = RuntimeAccessibility(element: true, identifier: nil, label: "\u{5B89}\u{5168}\u{8F93}\u{5165}", value: nil, hint: nil, traits: [])
         let section = try XCTUnwrap(UIKitSemanticAccessibilityFacts.section(for: info))
         XCTAssertEqual(section.attributes.map(\.identifier.rawValue), ["ios.accessibility.element", "ios.accessibility.label"])
         XCTAssertNil(try UIKitSemanticAccessibilityFacts.section(for: nil))
