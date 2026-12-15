@@ -2,7 +2,7 @@
 //  AppKitMenuTracker.swift
 //  astrolabe-runtime-ios
 //
-//  Created by 轩辕十四 on 2026/12/07.
+//  Created by regulusleow on 2026/12/07.
 //
 
 #if os(macOS)
@@ -44,7 +44,7 @@ final class AppKitMenuTracker {
     func snapshot(windowId: (NSWindow) -> String?) throws -> RuntimeExtensionMap? {
         guard let trackingRoot = activeMenu else { return nil }
         let isMainMenu = trackingRoot === NSApp.mainMenu
-        // 跟踪通知只提供菜单栏根节点，同一轮跟踪中用户可以切换顶层菜单。
+        // Tracking notifications only identify the menu bar root. Users can switch top-level menus during the same tracking session.
         let highlightedItem = isMainMenu ? trackingRoot.highlightedItem : nil
         guard let menu = isMainMenu ? highlightedItem?.submenu : trackingRoot else { return nil }
 

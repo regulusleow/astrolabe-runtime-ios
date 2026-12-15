@@ -175,7 +175,7 @@ package final class UIKitRuntimeSemanticInspectionProvider: RuntimeSemanticInspe
     }
 
     private func failure(_ code: String, windows: [RuntimeInspectionWindow]? = nil) -> RuntimeError {
-        RuntimeError(code: try! .init(rawValue: code), message: "语义检查目标或上下文不可用。", recoverySuggestion: nil,
+        RuntimeError(code: try! .init(rawValue: code), message: "The semantic inspection target or context is unavailable.", recoverySuggestion: nil,
                      extensions: windows.flatMap { try? RuntimeExtensionMap(inspectionTargets: $0) })
     }
 }

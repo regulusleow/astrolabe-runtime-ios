@@ -2,7 +2,7 @@
 //  UIKitRuntimeShapeLayerAttributeCollector.swift
 //  astrolabe-runtime-ios
 //
-//  Created by 轩辕十四 on 2026/8/5.
+//  Created by regulusleow on 2026/8/5.
 //
 
 #if canImport(UIKit)

@@ -2,7 +2,7 @@
 //  AppKitRuntimeInspectionProvider.swift
 //  astrolabe-runtime-ios
 //
-//  Created by 轩辕十四 on 2026/11/20.
+//  Created by regulusleow on 2026/11/20.
 //
 
 #if os(macOS)
@@ -212,7 +212,7 @@ final class AppKitRuntimeInspectionProvider:
         let frameInWindow = frameInScreen.intersection(window.frame)
         let intersectsViewport = displays.contains { $0.intersects(frameInWindow) }
         let visibleBounds = view.visibleRect
-        // visibleRect 可能超出自身 bounds，只判断本节点范围与祖先裁剪区域的交集。
+        // visibleRect can extend beyond bounds. Compare the node's bounds with its ancestor clipping region.
         let visibleFrame = window.convertToScreen(view.convert(visibleBounds, to: nil))
             .intersection(frameInScreen).intersection(ancestorClipInScreen)
         var clipped = visibleBounds.isEmpty || visibleFrame.isEmpty
@@ -377,7 +377,7 @@ final class AppKitRuntimeInspectionProvider:
     }
 
     private func screenRect(_ rect: NSRect, primaryScreen: NSScreen) -> RuntimeCoordinateRect {
-        // 保留跨屏逻辑坐标，统一以主显示器左上角为原点。
+        // Keep cross-display logical coordinates relative to the top-left corner of the primary display.
         coordinateRect(NSRect(x: rect.minX - primaryScreen.frame.minX, y: primaryScreen.frame.maxY - rect.maxY,
                              width: rect.width, height: rect.height), space: .screen)
     }
@@ -412,11 +412,11 @@ final class AppKitRuntimeInspectionProvider:
     }
 
     private func unavailableTarget() -> RuntimeError {
-        RuntimeError(code: .internalFailure, message: "当前没有可读取的 AppKit 窗口或显示器。", recoverySuggestion: nil)
+        RuntimeError(code: .internalFailure, message: "No AppKit window or display is available for inspection.", recoverySuggestion: nil)
     }
 
     private func nodeNotFound() -> RuntimeError {
-        RuntimeError(code: .nodeNotFound, message: "AppKit 节点已离开可检查的窗口。", recoverySuggestion: nil)
+        RuntimeError(code: .nodeNotFound, message: "The AppKit node is no longer in an inspectable window.", recoverySuggestion: nil)
     }
 }
 #endif

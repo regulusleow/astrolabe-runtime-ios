@@ -2,7 +2,7 @@
 //  AppKitInspectionRunLoop.swift
 //  astrolabe-runtime-ios
 //
-//  Created by 轩辕十四 on 2026/12/07.
+//  Created by regulusleow on 2026/12/07.
 //
 
 #if os(macOS)
@@ -16,7 +16,7 @@ enum AppKitInspectionRunLoop {
         try Task.checkCancellation()
         let value: Value = try await withCheckedThrowingContinuation { continuation in
             let loop = CFRunLoopGetMain()
-            // AppKit 在跟踪菜单时暂停普通主队列任务，但仍执行当前模式下的 RunLoop 工作。
+            // AppKit pauses normal main queue work during menu tracking while the current run loop mode continues to run.
             let modes = [RunLoop.Mode.default.rawValue, RunLoop.Mode.eventTracking.rawValue,
                          RunLoop.Mode.modalPanel.rawValue] as CFArray
             CFRunLoopPerformBlock(loop, modes) {

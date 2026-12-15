@@ -2,7 +2,7 @@
 //  UIKitRuntimePatchCatalog.swift
 //  astrolabe-runtime-ios
 //
-//  Created by 轩辕十四 on 2026/7/13.
+//  Created by regulusleow on 2026/7/13.
 //
 
 #if canImport(UIKit)

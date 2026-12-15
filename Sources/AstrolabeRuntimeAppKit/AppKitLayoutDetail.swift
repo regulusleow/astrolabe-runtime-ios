@@ -2,7 +2,7 @@
 //  AppKitLayoutDetail.swift
 //  astrolabe-runtime-ios
 //
-//  Created by 轩辕十四 on 2026/12/10.
+//  Created by regulusleow on 2026/12/10.
 //
 
 #if os(macOS)
@@ -13,9 +13,9 @@ import AstrolabeProtocol
 struct AppKitLayoutDetail {
     static let category = "macos.autoLayout"
 
-    /// 已注册视图锚点之间的共享布局关系。
+    /// Shared layout relations between registered view anchors.
     let relations: [RuntimeLayoutRelation]
-    /// 原生约束明细，包括无法表示为节点关系的布局指南。
+    /// Native constraints, including layout guides that cannot be represented as node relations.
     let constraints: [RuntimeJSONValue]
 
     init(
@@ -37,7 +37,7 @@ struct AppKitLayoutDetail {
             (item as? NSView) === view || (item as? NSLayoutGuide)?.owningView === view
         }
 
-        // AppKit 会把跨视图的约束安装在共同祖先上。
+        // AppKit installs constraints that span views on their common ancestor.
         while let current = owner {
             for constraint in current.constraints where
                 referencesView(constraint.firstItem) || referencesView(constraint.secondItem) {

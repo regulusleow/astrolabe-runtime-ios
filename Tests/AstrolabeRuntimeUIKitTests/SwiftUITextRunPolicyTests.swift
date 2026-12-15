@@ -49,7 +49,7 @@ final class SwiftUITextRunPolicyTests: XCTestCase {
     }
 
     func testUnicodeRangesUseUTF16RatherThanCharacters() {
-        let first = "中👩🏽‍💻e\u{301}"
+        let first = "\u{4E2D}👩🏽‍💻e\u{301}"
         let second = "👨‍👩‍👧‍👦"
         XCTAssertNotEqual(first.count, first.utf16.count)
         XCTAssertTrue(SwiftUITextRunPolicy.valid([

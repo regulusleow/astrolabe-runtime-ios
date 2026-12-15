@@ -33,4 +33,4 @@ for path in args.captures:
             else:
                 assert rgba[channel] > max(rgba[i] for i in range(3) if i != channel), (path, label, rgba)
                 assert rgba[3] == 1, (path, label, rgba)
-print(f'通过：{len(args.captures)} 份抓取中的直接与继承调色板颜色')
+print(f'Passed: direct and inherited palette colors in {len(args.captures)} captures')

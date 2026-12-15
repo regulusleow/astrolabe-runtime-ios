@@ -2,7 +2,7 @@
 //  UIKitRuntimeInspectionServicesFactoryTests.swift
 //  astrolabe-runtime-ios
 //
-//  Created by 轩辕十四 on 2026/7/15.
+//  Created by regulusleow on 2026/7/15.
 //
 
 #if canImport(UIKit)

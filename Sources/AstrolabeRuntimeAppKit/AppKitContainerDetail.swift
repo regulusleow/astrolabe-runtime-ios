@@ -2,7 +2,7 @@
 //  AppKitContainerDetail.swift
 //  astrolabe-runtime-ios
 //
-//  Created by 轩辕十四 on 2026/12/07.
+//  Created by regulusleow on 2026/12/07.
 //
 
 #if os(macOS)
@@ -164,7 +164,7 @@ enum AppKitContainerDetail {
     private static func collectionAttributes(_ collection: NSCollectionView) -> [(String, RuntimeAttributeValue)] {
         let sectionCount = collection.numberOfSections
         let viewport = collection.visibleRect
-        // AppKit 管理的项目中可能还保留刚滚出视口的视图。
+        // AppKit may retain managed views that just scrolled out of the viewport.
         let visible = collection.indexPathsForVisibleItems().filter { indexPath in
             guard let view = collection.item(at: indexPath)?.view,
                   view.isDescendant(of: collection), !view.isHiddenOrHasHiddenAncestor else { return false }

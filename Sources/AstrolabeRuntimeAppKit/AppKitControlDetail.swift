@@ -2,7 +2,7 @@
 //  AppKitControlDetail.swift
 //  astrolabe-runtime-ios
 //
-//  Created by 轩辕十四 on 2026/12/07.
+//  Created by regulusleow on 2026/12/07.
 //
 
 #if os(macOS)
@@ -35,7 +35,7 @@ enum AppKitControlDetail {
         case let control as NSSegmentedControl:
             self = .segmentedControl(control)
         case let button as NSButton:
-            // 原生复选框和单选按钮的角色由 NSButton 的 cell 提供。
+            // The NSButton cell identifies native checkbox and radio button roles.
             switch button.cell?.accessibilityRole() {
             case .some(.checkBox): self = .toggle(.checkbox, AppKitSelectionState(button.state))
             case .some(.radioButton): self = .toggle(.radioButton, AppKitSelectionState(button.state))
