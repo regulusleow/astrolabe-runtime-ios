@@ -38,6 +38,8 @@ package final class RuntimeProcessCoordinator {
     private let failureReporter: FailureReporter
     private var runtimeLifecycle: (any RuntimeProcessLifecycle)?
     private var startupTask: Task<Void, Never>?
+    /// Whether the current startup or listener spans a background transition.
+    private var didEnterBackground = false
 
     package init(
         applicationLifecycleSource:
@@ -61,6 +63,9 @@ package final class RuntimeProcessCoordinator {
             },
             didBecomeActive: { [weak self] in
                 self?.handleDidBecomeActive()
+            },
+            didEnterBackground: { [weak self] in
+                self?.didEnterBackground = true
             }
         )
         if applicationLifecycleSource.isApplicationActive {
@@ -69,7 +74,9 @@ package final class RuntimeProcessCoordinator {
     }
 
     package func waitForStartupForTesting() async {
-        await startupTask?.value
+        while let startupTask {
+            await startupTask.value
+        }
     }
 
     package func shutdownForTesting() async {
@@ -78,6 +85,7 @@ package final class RuntimeProcessCoordinator {
         runtimeLifecycle = nil
         startupTask?.cancel()
         startupTask = nil
+        didEnterBackground = false
         state = .notInstalled
         await lifecycle?.stop()
     }
@@ -93,6 +101,9 @@ package final class RuntimeProcessCoordinator {
         switch state {
         case .waitingForApplication:
             start(.initial)
+        case .running where didEnterBackground:
+            guard let runtimeLifecycle else { return }
+            start(.resume, reusing: runtimeLifecycle)
         case .failed(retryAvailable: true):
             start(.retry)
         case .notInstalled,
@@ -103,19 +114,27 @@ package final class RuntimeProcessCoordinator {
         }
     }
 
-    private func start(_ attempt: StartupAttempt) {
+    private func start(
+        _ attempt: StartupAttempt,
+        reusing currentLifecycle: (any RuntimeProcessLifecycle)? = nil
+    ) {
+        didEnterBackground = false
         let lifecycle: any RuntimeProcessLifecycle
         do {
-            lifecycle = try lifecycleFactory()
+            lifecycle = try currentLifecycle ?? lifecycleFactory()
         } catch {
             failureReporter(error)
-            state = .failed(retryAvailable: attempt == .initial)
+            state = .failed(retryAvailable: attempt != .retry)
             return
         }
 
         runtimeLifecycle = lifecycle
         state = .starting
         startupTask = Task { [weak self, lifecycle] in
+            if attempt == .resume {
+                await lifecycle.stop()
+                guard !Task.isCancelled else { return }
+            }
             let result: Result<RuntimeTransportEndpoint, Error>
             do {
                 result = .success(try await lifecycle.start())
@@ -143,10 +162,13 @@ package final class RuntimeProcessCoordinator {
         switch result {
         case .success:
             state = .running
+            if didEnterBackground, applicationLifecycleSource.isApplicationActive {
+                handleDidBecomeActive()
+            }
         case let .failure(error):
             runtimeLifecycle = nil
             failureReporter(error)
-            state = .failed(retryAvailable: attempt == .initial)
+            state = .failed(retryAvailable: attempt != .retry)
         }
     }
 }
@@ -154,5 +176,6 @@ package final class RuntimeProcessCoordinator {
 private enum StartupAttempt {
     case initial
     case retry
+    case resume
 }
 #endif
